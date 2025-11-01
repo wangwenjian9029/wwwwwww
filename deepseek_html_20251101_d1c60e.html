@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>项目预算录入系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --light-bg: #f8f9fa;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), #1a2530);
+            color: white;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .card {
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            margin-bottom: 25px;
+            border: none;
+        }
+        
+        .card-header {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 600;
+            border-radius: 8px 8px 0 0 !important;
+            padding: 15px 20px;
+        }
+        
+        .form-section {
+            background-color: white;
+            border-radius: 6px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--secondary-color);
+        }
+        
+        .form-label {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 4px;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            transition: all 0.3s;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 0.25rem rgba(52, 152, 219, 0.25);
+        }
+        
+        .calculated-field {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .tab-content {
+            padding: 20px 0;
+        }
+        
+        .nav-tabs .nav-link {
+            color: #555;
+            font-weight: 500;
+            padding: 12px 25px;
+            border-radius: 4px 4px 0 0;
+        }
+        
+        .nav-tabs .nav-link.active {
+            background-color: white;
+            color: var(--secondary-color);
+            border-bottom: 3px solid var(--secondary-color);
+            font-weight: 600;
+        }
+        
+        .btn-primary {
+            background-color: var(--secondary-color);
+            border: none;
+            padding: 10px 20px;
+            font-weight: 500;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+        
+        .alert-info {
+            background-color: #e8f4fd;
+            border-color: #b6e0fe;
+            color: #0c5460;
+        }
+        
+        .highlight {
+            background-color: #e8f6f3 !important;
+            border: 1px solid #2ecc71 !important;
+        }
+        
+        .warning {
+            background-color: #fff8e1 !important;
+            border: 1px solid #ffd54f !important;
+        }
+        
+        .section-title {
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        
+        .table-responsive {
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        
+        table {
+            width: 100%;
+        }
+        
+        th {
+            background-color: #f1f5f9;
+            font-weight: 600;
+            padding: 12px 15px;
+        }
+        
+        td {
+            padding: 10px 15px;
+            vertical-align: middle;
+        }
+        
+        .data-row:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .sync-notice {
+            font-size: 0.85rem;
+            color: #666;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="mb-0">项目预算录入系统</h1>
+                    <p class="mb-0 mt-2 opacity-75">广西联合资产管理股份有限公司</p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <span id="current-date"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> 提示：经营预算和现金流预算数据将自动同步，减少重复录入
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                项目基本信息
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label class="form-label">预算组织</label>
+                            <select class="form-select" id="budget-org">
+                                <option selected>广西联合资产管理股份有限公司</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label class="form-label">年度</label>
+                            <input type="number" class="form-control" id="budget-year" min="2020" max="2030" value="2023">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label class="form-label">填报部门</label>
+                            <select class="form-select" id="department">
+                                <option selected>A部门</option>
+                                <option>B部门</option>
+                                <option>C部门</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label class="form-label">承揽人</label>
+                            <input type="text" class="form-control" id="project-leader" placeholder="如：王某">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label class="form-label">项目状态</label>
+                            <select class="form-select" id="project-status">
+                                <option value="existing">存量</option>
+                                <option value="new">新增</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label class="form-label">项目类型</label>
+                            <select class="form-select" id="project-type">
+                                <option value="investment">出资</option>
+                                <option value="entrust">受托</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label class="form-label">是否关联交易</label>
+                            <select class="form-select" id="related-transaction">
+                                <option value="related">关联</option>
+                                <option value="non-related">非关联</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label class="form-label">项目名称</label>
+                            <input type="text" class="form-control" id="project-name" placeholder="如：AAAAA">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <ul class="nav nav-tabs" id="budgetTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="operating-tab" data-bs-toggle="tab" data-bs-target="#operating" type="button" role="tab" aria-controls="operating" aria-selected="true">经营预算录入</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="cashflow-tab" data-bs-toggle="tab" data-bs-target="#cashflow" type="button" role="tab" aria-controls="cashflow" aria-selected="false">现金流预算录入</button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="budgetTabsContent">
+            <!-- 经营预算录入模块 -->
+            <div class="tab-pane fade show active" id="operating" role="tabpanel" aria-labelledby="operating-tab">
+                <div class="form-section">
+                    <h4 class="section-title">投资信息</h4>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">投资额（万元）</label>
+                                <input type="number" class="form-control" id="investment-amount" placeholder="如：5000" min="0">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">合作方出资（万元）</label>
+                                <input type="number" class="form-control" id="partner-investment" placeholder="如：2000" min="0">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">自有出资本金（万元）</label>
+                                <input type="number" class="form-control calculated-field" id="self-investment" readonly>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">收回投资额（万元）</label>
+                                <input type="number" class="form-control" id="recovered-investment" placeholder="如：1000" min="0">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">投资额完成占比</label>
+                                <input type="text" class="form-control calculated-field" id="investment-completion-rate" readonly>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h4 class="section-title">收益与成本信息</h4>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>项目收益类型</th>
+                                    <th>收益金额（含税，万元）</th>
+                                    <th>收益金额（不含税，万元）</th>
+                                    <th>项目成本类型</th>
+                                    <th>成本金额（含税，万元）</th>
+                                    <th>成本金额（不含税，万元）</th>
+                                    <th>项目毛利（万元）</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="income-cost-table">
+                                <tr class="data-row">
+                                    <td>
+                                        <select class="form-select income-type">
+                                            <option value="">-- 选择收益类型 --</option>
+                                            <option value="personal-loan">个贷管理业务收入</option>
+                                            <option value="mortgage">房贷管理业务收入</option>
+                                            <option value="debt-service">债务管理/咨询服务收入</option>
+                                            <option value="corporate-bad-debt">对公不良资产管理业务收入</option>
+                                            <option value="house-sale">售房收入</option>
+                                            <option value="rent">租金收入</option>
+                                            <option value="equity-investment">股权投资收益</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control income-amount-tax" placeholder="0.00" min="0" step="0.01">
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control calculated-field income-amount-no-tax" readonly>
+                                    </td>
+                                    <td>
+                                        <select class="form-select cost-type">
+                                            <option value="">-- 选择成本类型 --</option>
+                                            <option value="personal-loan-cost">个贷管理业务成本</option>
+                                            <option value="mortgage-cost">房贷管理业务成本</option>
+                                            <option value="debt-service-cost">债务管理/咨询服务成本</option>
+                                            <option value="corporate-bad-debt-cost">对公不良资产管理业务成本</option>
+                                            <option value="house-sale-cost">售房成本</option>
+                                            <option value="rent-cost">租金成本</option>
+                                            <option value="equity-investment-cost">股权投资成本</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control cost-amount-tax" placeholder="0.00" min="0" step="0.01">
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control calculated-field cost-amount-no-tax" readonly>
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control calculated-field gross-profit" readonly>
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn btn-sm btn-outline-danger remove-row">删除</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-outline-primary" id="add-income-cost-row">+ 添加收益成本行</button>
+                    </div>
+                    
+                    <div class="row mt-4">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">不涉及本金的代收款（万元）</label>
+                                <input type="number" class="form-control" id="non-principal-receipt" placeholder="如：10000.00" min="0" step="0.01">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">不涉及本金的代付款（万元）</label>
+                                <input type="number" class="form-control" id="non-principal-payment" placeholder="如：2000.00" min="0" step="0.01">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">项目收入完成占比</label>
+                                <input type="text" class="form-control calculated-field" id="income-completion-rate" readonly>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h4 class="section-title">其他信息</h4>
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <textarea class="form-control" id="operating-remark" rows="3" placeholder="填写特殊说明"></textarea>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between mt-4">
+                    <button type="button" class="btn btn-outline-secondary">重置</button>
+                    <button type="button" class="btn btn-primary">保存经营预算</button>
+                </div>
+            </div>
+
+            <!-- 现金流预算录入模块 -->
+            <div class="tab-pane fade" id="cashflow" role="tabpanel" aria-labelledby="cashflow-tab">
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i> 注意：此模块数据已从经营预算自动同步，如需调整现金流相关数据请手动修改
+                </div>
+
+                <div class="form-section">
+                    <h4 class="section-title">现金流信息</h4>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>项目收益类型（涉及现金流的）</th>
+                                    <th>收益金额（含税，万元）</th>
+                                    <th>项目成本类型（涉及现金流的）</th>
+                                    <th>成本金额（含税，万元）</th>
+                                    <th>现金净流量（万元）</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cashflow-table">
+                                <tr class="data-row">
+                                    <td>
+                                        <select class="form-select cashflow-income-type">
+                                            <option value="">-- 选择收益类型 --</option>
+                                            <option value="personal-loan">个贷管理业务收入</option>
+                                            <option value="mortgage">房贷管理业务收入</option>
+                                            <option value="debt-service">债务管理/咨询服务收入</option>
+                                            <option value="corporate-bad-debt">对公不良资产管理业务收入</option>
+                                            <option value="house-sale">售房收入</option>
+                                            <option value="rent">租金收入</option>
+                                            <option value="equity-investment">股权投资收益</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control cashflow-income-amount" placeholder="0.00" min="0" step="0.01">
+                                        <div class="sync-notice mt-1">已从经营预算同步</div>
+                                    </td>
+                                    <td>
+                                        <select class="form-select cashflow-cost-type">
+                                            <option value="">-- 选择成本类型 --</option>
+                                            <option value="personal-loan-cost">个贷管理业务成本</option>
+                                            <option value="mortgage-cost">房贷管理业务成本</option>
+                                            <option value="debt-service-cost">债务管理/咨询服务成本</option>
+                                            <option value="corporate-bad-debt-cost">对公不良资产管理业务成本</option>
+                                            <option value="house-sale-cost">售房成本</option>
+                                            <option value="rent-cost">租金成本</option>
+                                            <option value="equity-investment-cost">股权投资成本</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control cashflow-cost-amount" placeholder="0.00" min="0" step="0.01">
+                                        <div class="sync-notice mt-1">已从经营预算同步</div>
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control calculated-field cashflow-net-amount" readonly>
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn btn-sm btn-outline-danger remove-cashflow-row">删除</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-outline-primary" id="add-cashflow-row">+ 添加现金流行</button>
+                    </div>
+                    
+                    <div class="row mt-4">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">不涉及本金的代收款（万元）</label>
+                                <input type="number" class="form-control calculated-field" id="cashflow-non-principal-receipt" readonly>
+                                <div class="sync-notice mt-1">已从经营预算同步</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">不涉及本金的代付款（万元）</label>
+                                <input type="number" class="form-control calculated-field" id="cashflow-non-principal-payment" readonly>
+                                <div class="sync-notice mt-1">已从经营预算同步</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">总现金净流量（万元）</label>
+                                <input type="number" class="form-control calculated-field" id="total-cashflow" readonly>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h4 class="section-title">其他信息</h4>
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <textarea class="form-control" id="cashflow-remark" rows="3" placeholder="填写现金流特殊说明"></textarea>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between mt-4">
+                    <button type="button" class="btn btn-outline-secondary">重置</button>
+                    <button type="button" class="btn btn-primary">保存现金流预算</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框 - 售房成本提示 -->
+    <div class="modal fade" id="houseSaleModal" tabindex="-1" aria-labelledby="houseSaleModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="houseSaleModalLabel">售房成本提示</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>检测到您录入了售房成本，若涉及历史房产，请手动删除无现金流支出数据。</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal">确定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 设置当前日期
+        document.getElementById('current-date').textContent = new Date().toLocaleDateString('zh-CN', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            weekday: 'long'
+        });
+
+        // 计算自有出资本金
+        document.getElementById('investment-amount').addEventListener('input', calculateSelfInvestment);
+        document.getElementById('partner-investment').addEventListener('input', calculateSelfInvestment);
+        
+        function calculateSelfInvestment() {
+            const investmentAmount = parseFloat(document.getElementById('investment-amount').value) || 0;
+            const partnerInvestment = parseFloat(document.getElementById('partner-investment').value) || 0;
+            const selfInvestment = investmentAmount - partnerInvestment;
+            document.getElementById('self-investment').value = selfInvestment >= 0 ? selfInvestment : 0;
+            
+            // 同步到现金流模块
+            document.getElementById('cashflow-non-principal-receipt').value = document.getElementById('non-principal-receipt').value;
+            document.getElementById('cashflow-non-principal-payment').value = document.getElementById('non-principal-payment').value;
+        }
+
+        // 计算投资额完成占比
+        document.getElementById('recovered-investment').addEventListener('input', calculateInvestmentCompletion);
+        
+        function calculateInvestmentCompletion() {
+            const investmentAmount = parseFloat(document.getElementById('investment-amount').value) || 0;
+            const recoveredInvestment = parseFloat(document.getElementById('recovered-investment').value) || 0;
+            
+            if (investmentAmount > 0) {
+                const completionRate = (recoveredInvestment / investmentAmount * 100).toFixed(2) + '%';
+                document.getElementById('investment-completion-rate').value = completionRate;
+            } else {
+                document.getElementById('investment-completion-rate').value = '';
+            }
+        }
+
+        // 计算不含税金额和毛利
+        document.addEventListener('input', function(e) {
+            if (e.target.classList.contains('income-amount-tax') || e.target.classList.contains('cost-amount-tax')) {
+                const row = e.target.closest('tr');
+                calculateTaxAndProfit(row);
+            }
+            
+            if (e.target.classList.contains('cashflow-income-amount') || e.target.classList.contains('cashflow-cost-amount')) {
+                const row = e.target.closest('tr');
+                calculateCashflowNetAmount(row);
+            }
+        });
+
+        function calculateTaxAndProfit(row) {
+            const incomeTax = parseFloat(row.querySelector('.income-amount-tax').value) || 0;
+            const costTax = parseFloat(row.querySelector('.cost-amount-tax').value) || 0;
+            
+            // 计算不含税金额 (含税金额 ÷ (1+6%))
+            const incomeNoTax = (incomeTax / 1.06).toFixed(2);
+            const costNoTax = (costTax / 1.06).toFixed(2);
+            
+            row.querySelector('.income-amount-no-tax').value = incomeNoTax;
+            row.querySelector('.cost-amount-no-tax').value = costNoTax;
+            
+            // 计算毛利
+            const grossProfit = (incomeNoTax - costNoTax).toFixed(2);
+            row.querySelector('.gross-profit').value = grossProfit;
+            
+            // 同步到现金流模块
+            syncToCashflow();
+        }
+
+        function calculateCashflowNetAmount(row) {
+            const incomeAmount = parseFloat(row.querySelector('.cashflow-income-amount').value) || 0;
+            const costAmount = parseFloat(row.querySelector('.cashflow-cost-amount').value) || 0;
+            const nonPrincipalReceipt = parseFloat(document.getElementById('cashflow-non-principal-receipt').value) || 0;
+            const nonPrincipalPayment = parseFloat(document.getElementById('cashflow-non-principal-payment').value) || 0;
+            
+            // 计算现金净流量
+            const netCashflow = incomeAmount - costAmount + nonPrincipalReceipt - nonPrincipalPayment;
+            row.querySelector('.cashflow-net-amount').value = netCashflow.toFixed(2);
+            
+            // 计算总现金净流量
+            calculateTotalCashflow();
+        }
+
+        function calculateTotalCashflow() {
+            let total = 0;
+            document.querySelectorAll('.cashflow-net-amount').forEach(input => {
+                total += parseFloat(input.value) || 0;
+            });
+            document.getElementById('total-cashflow').value = total.toFixed(2);
+        }
+
+        // 同步经营预算数据到现金流预算
+        function syncToCashflow() {
+            // 同步不涉及本金的代收款/代付款
+            document.getElementById('cashflow-non-principal-receipt').value = 
+                document.getElementById('non-principal-receipt').value;
+            document.getElementById('cashflow-non-principal-payment').value = 
+                document.getElementById('non-principal-payment').value;
+            
+            // 同步收益和成本数据
+            const incomeRows = document.querySelectorAll('#income-cost-table tr');
+            const cashflowRows = document.querySelectorAll('#cashflow-table tr');
+            
+            // 确保现金流表格有足够的行
+            while (cashflowRows.length < incomeRows.length) {
+                addCashflowRow();
+            }
+            
+            // 同步数据
+            incomeRows.forEach((row, index) => {
+                const cashflowRow = cashflowRows[index];
+                if (cashflowRow) {
+                    const incomeType = row.querySelector('.income-type').value;
+                    const incomeAmount = row.querySelector('.income-amount-tax').value;
+                    const costType = row.querySelector('.cost-type').value;
+                    const costAmount = row.querySelector('.cost-amount-tax').value;
+                    
+                    cashflowRow.querySelector('.cashflow-income-type').value = incomeType;
+                    cashflowRow.querySelector('.cashflow-income-amount').value = incomeAmount;
+                    cashflowRow.querySelector('.cashflow-cost-type').value = costType;
+                    cashflowRow.querySelector('.cashflow-cost-amount').value = costAmount;
+                    
+                    // 计算现金净流量
+                    calculateCashflowNetAmount(cashflowRow);
+                }
+            });
+            
+            // 高亮显示同步的数据
+            highlightSyncedData();
+        }
+
+        function highlightSyncedData() {
+            document.querySelectorAll('.cashflow-income-amount, .cashflow-cost-amount').forEach(input => {
+                input.classList.add('highlight');
+                setTimeout(() => {
+                    input.classList.remove('highlight');
+                }, 2000);
+            });
+        }
+
+        // 添加收益成本行
+        document.getElementById('add-income-cost-row').addEventListener('click', function() {
+            const table = document.getElementById('income-cost-table');
+            const newRow = table.querySelector('tr').cloneNode(true);
+            
+            // 清空输入
+            newRow.querySelectorAll('input').forEach(input => {
+                input.value = '';
+            });
+            
+            // 重置下拉选择
+            newRow.querySelectorAll('select').forEach(select => {
+                select.selectedIndex = 0;
+            });
+            
+            table.appendChild(newRow);
+            addRowEventListeners(newRow);
+        });
+
+        // 添加现金流行
+        document.getElementById('add-cashflow-row').addEventListener('click', addCashflowRow);
+
+        function addCashflowRow() {
+            const table = document.getElementById('cashflow-table');
+            const newRow = table.querySelector('tr').cloneNode(true);
+            
+            // 清空输入
+            newRow.querySelectorAll('input').forEach(input => {
+                input.value = '';
+            });
+            
+            // 重置下拉选择
+            newRow.querySelectorAll('select').forEach(select => {
+                select.selectedIndex = 0;
+            });
+            
+            table.appendChild(newRow);
+            addCashflowRowEventListeners(newRow);
+        }
+
+        // 为行添加事件监听器
+        function addRowEventListeners(row) {
+            row.querySelector('.remove-row').addEventListener('click', function() {
+                row.remove();
+                syncToCashflow();
+            });
+            
+            // 为输入框添加事件监听
+            row.querySelectorAll('input').forEach(input => {
+                if (input.classList.contains('income-amount-tax') || input.classList.contains('cost-amount-tax')) {
+                    input.addEventListener('input', function() {
+                        calculateTaxAndProfit(row);
+                    });
+                }
+            });
+        }
+
+        function addCashflowRowEventListeners(row) {
+            row.querySelector('.remove-cashflow-row').addEventListener('click', function() {
+                row.remove();
+                calculateTotalCashflow();
+            });
+            
+            // 为输入框添加事件监听
+            row.querySelectorAll('input').forEach(input => {
+                if (input.classList.contains('cashflow-income-amount') || input.classList.contains('cashflow-cost-amount')) {
+                    input.addEventListener('input', function() {
+                        calculateCashflowNetAmount(row);
+                    });
+                }
+            });
+        }
+
+        // 初始化事件监听器
+        document.querySelectorAll('#income-cost-table tr').forEach(row => {
+            addRowEventListeners(row);
+        });
+
+        document.querySelectorAll('#cashflow-table tr').forEach(row => {
+            addCashflowRowEventListeners(row);
+        });
+
+        // 售房成本提示
+        document.addEventListener('change', function(e) {
+            if (e.target.classList.contains('cost-type') && e.target.value === 'house-sale-cost') {
+                const modal = new bootstrap.Modal(document.getElementById('houseSaleModal'));
+                modal.show();
+            }
+        });
+
+        // 初始化计算
+        calculateSelfInvestment();
+        calculateInvestmentCompletion();
+        syncToCashflow();
+    </script>
+</body>
+</html>
